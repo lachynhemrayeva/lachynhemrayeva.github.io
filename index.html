@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>同样总药量，给药节奏会改变耐药结局吗？｜抗生素耐药菌富集沙盒</title>
+  <meta name="description" content="一个包含敏感菌、耐药基因型、双药、突变、水平基因转移、免疫清除与有限种群随机模拟的研究型教学沙盒。">
+  <meta name="theme-color" content="#123b33">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23123b33'/%3E%3Ccircle cx='23' cy='25' r='9' fill='%2395ddc7'/%3E%3Ccircle cx='42' cy='39' r='12' fill='%23ffad85'/%3E%3Ccircle cx='42' cy='39' r='4.5' fill='%23123b33'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand" aria-label="抗生素耐药菌富集沙盒">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" role="img">
+            <rect width="48" height="48" rx="14" fill="currentColor"/>
+            <circle cx="17" cy="18" r="7" fill="#9be0ca"/>
+            <circle cx="31" cy="30" r="9.5" fill="#ffb38e"/>
+            <circle cx="31" cy="30" r="3.4" fill="#124137"/>
+            <circle cx="13" cy="35" r="2.2" fill="#f5edda"/>
+            <circle cx="37" cy="12" r="2.2" fill="#f5edda" opacity=".75"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-kicker">现代生物学导论</span>
+          <span class="brand-name">耐药菌富集沙盒</span>
+        </span>
+      </div>
+      <nav class="top-nav" aria-label="页面导航">
+        <a href="#workbench">实验台</a>
+        <a href="#model">模型与参数</a>
+        <a href="#robustness">敏感性分析</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page-shell">
+    <section class="hero hero-v2" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>现代生物学导论 · 计算模拟</p>
+        <h1 id="page-title">同样总药量，<br><em>给药节奏会改变耐药结局吗？</em></h1>
+        <div class="hero-title-line">
+          <span class="hero-model-name">抗生素耐药菌富集沙盒</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-shell workbench-section" id="workbench">
+      <div class="workspace">
+        <aside class="control-panel" aria-labelledby="control-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="control-title">实验设置</h2>
+            </div>
+          </div>
+
+          <section class="control-section" aria-labelledby="schedule-label">
+            <div class="section-label" id="schedule-label"><span>01</span>选择给药方案</div>
+            <div class="preset-list" id="schedule-list" role="group" aria-labelledby="schedule-label"></div>
+          </section>
+
+          <section class="control-section" aria-labelledby="core-label">
+            <div class="section-label" id="core-label"><span>02</span>核心参数</div>
+            <div class="slider-list" id="core-sliders"></div>
+            <label class="inline-check">
+              <input type="checkbox" data-flag="initialResistanceZero" id="zero-resistance-toggle">
+              <span>初始无耐药菌（R₀=0）</span>
+            </label>
+          </section>
+
+          <section class="control-section" aria-labelledby="modules-label">
+            <div class="section-label" id="modules-label"><span>03</span>扩展机制</div>
+            <div class="module-toggle-grid" id="module-toggles"></div>
+            <div id="module-params"></div>
+          </section>
+
+          <section class="control-section" aria-labelledby="compute-label">
+            <div class="section-label" id="compute-label"><span>04</span>计算模式</div>
+            <label class="module-toggle single-toggle">
+              <input type="checkbox" data-flag="stochastic" id="stochastic-toggle">
+              <span class="module-toggle-copy">
+                <span class="module-toggle-title">有限种群随机模拟</span>
+              </span>
+            </label>
+            <div class="conditional-group" data-requires="stochastic">
+              <div class="slider-list" id="stochastic-sliders"></div>
+              <button type="button" class="run-button" id="run-stochastic-controls">用当前参数运行随机模拟</button>
+              <p class="panel-note">修改参数后需重新运行。</p>
+            </div>
+          </section>
+
+          <div class="control-footer">
+            <button type="button" class="reset-button" id="reset-button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8.5A8 8 0 1 1 4 13"/><path d="M4.5 3.5v5h5"/></svg>
+              重置为默认设置
+            </button>
+            <p>参数为教学示意值。</p>
+          </div>
+          <a class="mobile-results-link" href="#results-panel">跳到当前模拟结果 <span aria-hidden="true">↓</span></a>
+        </aside>
+
+        <section class="results-panel" id="results-panel" aria-label="模拟结果">
+          <div class="stale-banner" id="stale-banner" hidden>
+            <div>
+              <strong>参数已改变，当前显示的是上一次随机模拟的结果。</strong>
+              <p>请用当前参数重新运行；结果中的概率与区间来自上一次设置。</p>
+            </div>
+            <button type="button" class="run-button compact-run" id="run-stochastic-banner">重新运行</button>
+          </div>
+
+          <div id="results-body" class="results-body">
+            <div class="scenario-bar">
+              <div class="scenario-copy">
+                <div class="scenario-title-row">
+                  <h2 id="scenario-name">每日一次</h2>
+                  <span class="scenario-tag" id="scenario-tag">等总剂量对照</span>
+                </div>
+                <p class="scenario-desc" id="scenario-description"></p>
+                <div class="active-modules" id="active-modules"></div>
+              </div>
+              <button type="button" class="download-button" id="download-current" title="导出当前情景的逐时间点数据">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/></svg>
+                导出当前数据
+              </button>
+            </div>
+
+            <div class="metric-grid">
+              <article class="metric-card metric-card-total">
+                <p class="metric-label">疗程末总菌量</p>
+                <p class="metric-value" id="metric-total-value">—</p>
+                <p class="metric-sub" id="metric-total-sub">—</p>
+              </article>
+              <article class="metric-card metric-card-resistant">
+                <p class="metric-label" id="metric-resistant-label">疗程末耐药菌占比</p>
+                <p class="metric-value" id="metric-resistant-value">—</p>
+                <p class="metric-sub" id="metric-resistant-sub">—</p>
+              </article>
+              <article class="metric-card metric-card-peak">
+                <p class="metric-label" id="metric-peak-label">耐药占比峰值</p>
+                <p class="metric-value" id="metric-peak-value">—</p>
+                <p class="metric-sub" id="metric-peak-sub">—</p>
+              </article>
+              <article class="metric-card metric-card-target" id="metric-target-card" data-state="neutral">
+                <p class="metric-label" id="metric-target-label">1-log 减菌线</p>
+                <p class="metric-value metric-value-status" id="metric-target-value">—</p>
+                <p class="metric-sub" id="metric-target-sub">疗程末总菌量 ≤ 初始的10%</p>
+              </article>
+            </div>
+            <div class="probability-strip" id="probability-strip" hidden></div>
+
+            <article class="chart-card chart-primary">
+              <header class="chart-head">
+                <div class="chart-heading">
+                  <h3>总菌量</h3>
+                </div>
+                <div class="chart-legend" id="total-legend" aria-label="图例"></div>
+              </header>
+              <div class="chart-wrap" id="total-chart" role="img" aria-label="总菌量随时间变化"></div>
+              <p class="chart-foot" id="total-foot">纵轴为对数刻度；K=1 为归一化承载量。S 与 R 共同构成总菌量。</p>
+            </article>
+
+            <div class="chart-duo">
+              <article class="chart-card" id="rfrac-card">
+                <header class="chart-head">
+                  <div class="chart-heading">
+                    <h3>耐药菌占比</h3>
+                  </div>
+                  <div class="chart-legend" id="rfrac-legend" aria-label="图例"></div>
+                </header>
+                <div class="chart-wrap" id="rfrac-chart" role="img" aria-label="耐药菌占比随时间变化"></div>
+                <p class="chart-foot" id="rfrac-foot">fR = R总 ÷ (S + R总)。比例低不等于控制好，必须与总菌量一起读。</p>
+              </article>
+
+              <article class="chart-card" id="exposure-card">
+                <header class="chart-head">
+                  <div class="chart-heading">
+                    <h3>抗生素暴露</h3>
+                  </div>
+                  <div class="chart-legend" id="exposure-legend" aria-label="图例"></div>
+                </header>
+                <div class="chart-wrap" id="exposure-chart" role="img" aria-label="抗生素浓度随时间变化"></div>
+                <p class="chart-foot" id="exposure-foot">浓度单位为模型单位；单室、瞬时给药、一级消除。累计剂量用同一单位报告。</p>
+              </article>
+            </div>
+
+            <div class="chart-duo" id="extra-charts">
+              <article class="chart-card" id="genotype-card" hidden>
+                <header class="chart-head">
+                  <div class="chart-heading">
+                    <h3>基因型构成</h3>
+                  </div>
+                  <div class="chart-legend" id="genotype-legend" aria-label="图例"></div>
+                </header>
+                <div class="chart-wrap" id="genotype-chart" role="img" aria-label="各基因型占比随时间变化"></div>
+                <p class="chart-foot" id="genotype-foot">S、R₁、R₂、R₁₂ 的占比；独立耐药、无交叉耐药，适应性代价按位点乘性叠加。</p>
+              </article>
+
+              <article class="chart-card" id="immune-card" hidden>
+                <header class="chart-head">
+                  <div class="chart-heading">
+                    <h3>免疫效应</h3>
+                  </div>
+                  <div class="chart-legend" id="immune-legend" aria-label="图例"></div>
+                </header>
+                <div class="chart-wrap" id="immune-chart" role="img" aria-label="免疫效应随时间变化"></div>
+                <p class="chart-foot" id="immune-foot">I 的动力学为 dI/dt = αN − δI，δ=1/天固定。免疫对所有基因型杀伤相同；随机模式中 I 为连续平均场近似。</p>
+              </article>
+            </div>
+
+            <section class="comparison-card" aria-labelledby="comparison-title">
+              <div class="comparison-head">
+                <div>
+                  <h3 id="comparison-title">情景对比</h3>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="comparison-table" id="comparison-table">
+                  <caption class="sr-only">四种给药情景的结果比较</caption>
+                  <thead id="comparison-head"></thead>
+                  <tbody id="comparison-body"></tbody>
+                </table>
+              </div>
+              <p class="comparison-note" id="comparison-note"></p>
+            </section>
+
+            <section class="secondary-card" aria-labelledby="secondary-title">
+              <div class="comparison-head">
+                <div>
+                  <h3 id="secondary-title">终点数据</h3>
+                </div>
+              </div>
+              <div class="endpoint-grid" id="secondary-grid"></div>
+              <p class="comparison-note" id="secondary-note"></p>
+            </section>
+            <div class="export-bar" aria-label="导出数据">
+              <span>导出</span>
+              <button type="button" class="download-action" id="download-endpoints">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/></svg>
+                终点汇总 CSV
+              </button>
+              <button type="button" class="download-action" id="download-config">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/></svg>
+                参数配置 JSON
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="section-shell model-section" id="model" aria-labelledby="model-title">
+      <div class="section-heading single">
+        <div>
+          <h2 id="model-title">模型公式与参数</h2>
+        </div>
+      </div>
+
+      <div class="model-grid model-grid-compact">
+        <article class="model-card model-card-equations">
+          <div class="model-card-head">
+            <span class="model-number">A</span>
+            <h3>状态变量与通量</h3>
+          </div>
+          <div class="equation-block equation-block-wide">
+            <div><span class="eq-tag eq-tag-s">细菌</span><code>dB<sub>g</sub>/dt = r<sub>g</sub>B<sub>g</sub>(1−N) − B<sub>g</sub>Σ<sub>d</sub>k<sub>g,d</sub>A<sub>d</sub> − γIB<sub>g</sub> + M<sub>g</sub> + H<sub>g</sub></code></div>
+            <div><span class="eq-tag eq-tag-r">药物</span><code>dA<sub>d</sub>/dt = −k<sub>e,d</sub>A<sub>d</sub> + 给药脉冲</code></div>
+            <div><span class="eq-tag eq-tag-a">免疫</span><code>dI/dt = αN − δI</code></div>
+          </div>
+          <p><strong>B<sub>g</sub></strong>：基因型密度（相对 K）；N=ΣB<sub>g</sub>；r<sub>g</sub>=r<sub>S</sub>(1−c)<sup>m<sub>g</sub></sup>；k<sub>g,d</sub>=k<sub>S,d</sub>（敏感）或 k<sub>S,d</sub>s<sub>R</sub>（耐药）。M<sub>g</sub>、H<sub>g</sub> 为突变和水平转移通量。</p>
+        </article>
+
+        <article class="model-card">
+          <div class="model-card-head">
+            <span class="model-number">B</span>
+            <h3>基因型与耐药定义</h3>
+          </div>
+          <div class="genotype-table-wrap">
+            <table class="genotype-table">
+              <thead><tr><th>位点组合</th><th>名称</th><th>对A</th><th>对B</th></tr></thead>
+              <tbody>
+                <tr><td>00</td><td>S · 敏感菌</td><td>敏感</td><td>敏感</td></tr>
+                <tr><td>01</td><td>R₁ · 耐A</td><td>s<sub>R</sub></td><td>敏感</td></tr>
+                <tr><td>10</td><td>R₂ · 耐B</td><td>敏感</td><td>s<sub>R</sub></td></tr>
+                <tr><td>11</td><td>R₁₂ · 双耐</td><td>s<sub>R</sub></td><td>s<sub>R</sub></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <article class="parameter-card" aria-labelledby="parameter-title">
+        <div class="comparison-head">
+          <div>
+            <h3 id="parameter-title">参数表</h3>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="parameter-table">
+            <thead>
+              <tr><th>参数</th><th>符号 / 单位</th><th>当前值</th><th>默认 / 范围</th></tr>
+            </thead>
+            <tbody id="parameter-table-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+    <section class="section-shell analysis-section" id="robustness" aria-labelledby="robustness-title">
+      <div class="section-heading single">
+        <div>
+          <h2 id="robustness-title">敏感性分析</h2>
+        </div>
+      </div>
+
+      <div class="analysis-grid">
+        <article class="analysis-card" aria-labelledby="oat-title">
+          <div class="comparison-head">
+            <div>
+              <h3 id="oat-title">单参数敏感性</h3>
+            </div>
+          </div>
+          <div class="analysis-controls">
+            <label>参数
+              <select id="oat-param"></select>
+            </label>
+            <label>终点
+              <select id="oat-metric">
+                <option value="log">疗程末 log₁₀ 降幅</option>
+                <option value="rfrac">疗程末耐药占比（%）</option>
+              </select>
+            </label>
+            <button type="button" class="analysis-run" id="oat-run">运行扫描</button>
+          </div>
+          <p class="analysis-status" id="oat-status">点击运行。</p>
+          <div class="chart-legend analysis-legend" id="oat-legend"></div>
+          <div class="chart-wrap analysis-chart" id="oat-chart" role="img" aria-label="单参数敏感性分析图"></div>
+        </article>
+
+        <article class="analysis-card" aria-labelledby="grid-title">
+          <div class="comparison-head">
+            <div>
+              <h3 id="grid-title">方向图：哪种节奏更优？</h3>
+            </div>
+          </div>
+          <div class="analysis-controls analysis-controls-three">
+            <label>横轴
+              <select id="grid-x"></select>
+            </label>
+            <label>纵轴
+              <select id="grid-y"></select>
+            </label>
+            <label>差值终点
+              <select id="grid-metric">
+                <option value="dLog">log₁₀ 降幅差</option>
+                <option value="dR">耐药占比差</option>
+              </select>
+            </label>
+            <button type="button" class="analysis-run" id="grid-run">生成方向图</button>
+          </div>
+          <p class="analysis-status" id="grid-status">9×9 网格。</p>
+          <div id="heatmap-wrap" class="heatmap-wrap" role="img" aria-label="双参数方向热图"></div>
+          <p class="comparison-note" id="grid-note">差值 = 每日一次 − 每日两次。</p>
+        </article>
+
+        <article class="analysis-card analysis-card-wide" aria-labelledby="uncertainty-title">
+          <div class="comparison-head">
+            <div>
+              <h3 id="uncertainty-title">参数不确定性：结论的方向稳定吗？</h3>
+            </div>
+          </div>
+          <div class="uncertainty-top">
+            <button type="button" class="analysis-run" id="uncertainty-run">运行参数不确定性分析</button>
+            <p class="analysis-status" id="uncertainty-status">尚未运行。</p>
+          </div>
+          <div class="uncertainty-body">
+            <div class="uncertainty-ranges" id="uncertainty-ranges"></div>
+            <div class="uncertainty-result" id="uncertainty-result"></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div>
+        <span class="footer-mark" aria-hidden="true"></span>
+        <span>抗生素耐药菌富集沙盒</span>
+      </div>
+      <p>教学示意模型 · 不构成临床建议</p>
+    </footer>
+  </main>
+
+  <noscript>
+    <div class="noscript-warning">这个交互模拟器需要启用 JavaScript 才能运行。</div>
+  </noscript>
+
+  <script src="model.js"></script>
+  <script src="analysis.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
